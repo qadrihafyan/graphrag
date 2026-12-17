@@ -715,12 +715,3 @@ Log rinci pengujian UI: [`screenshot/log_ui_tests.txt`](screenshot/log_ui_tests.
 
 ---
 
-## 15. Checklist Singkat Sebelum Push ke GitHub
-
-- [ ] `.env` tidak ikut ter-commit (sudah di `.gitignore`).
-- [ ] `.env.example` hanya placeholder; `src/config.py` tanpa kredensial asli.
-- [ ] Kredensial NeoVis di `templates/index.html` dirender dari environment via `webApp.py`, bukan hardcode.
-- [ ] Model embedding (`intfloat/multilingual-e5-small`) diunduh saat pertama kali `ingest.py`/app jalan; tidak perlu commit cache model.
-- [ ] `.cache/embeddings.json` tidak perlu di-commit karena `.cache/` di-ignore dan dapat dibuat ulang oleh `ingest.py`.
-- [ ] Screenshot di folder `screenshot/` dan `results/results.json` boleh di-commit sebagai bukti laporan.
-- [ ] Jika API key Groq pernah terlanjur tersimpan di file lama, regenerate key di dashboard Groq sebelum repo dipublikasikan.
