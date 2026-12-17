@@ -1,0 +1,29 @@
+{
+  "rows_raw": 211,
+  "duplicate_titles": 1,
+  "missing_author": 24,
+  "missing_publisher": 96,
+  "subset_books": 26,
+  "authors": 15,
+  "genres": 5,
+  "subgenres": 8,
+  "publishers": 5,
+  "books_per_author": {
+    "Steinbeck, John": 6,
+    "Sen, Amartya": 3,
+    "Tharoor, Shashi": 3,
+    "Dubner, Stephen": 2,
+    "Capra, Fritjof": 2,
+    "Fisk, Robert": 1,
+    "Dalrymple, William": 1,
+    "Goswami, Jaideva": 1,
+    "Forsyth, David": 1,
+    "Foreman, John": 1,
+    "Greene, W. H.": 1,
+    "Said, Edward": 1,
+    "Nayar, Kuldip": 1,
+    "Silver, Nate": 1,
+    "Vapnik, Vladimir": 1
+  },
+  "same_author_pairs": 23
+}

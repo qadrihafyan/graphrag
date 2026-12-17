@@ -1,0 +1,20 @@
+﻿URI: neo4j://localhost:7687
+Node counts:
+  Author: 15
+  Book: 26
+  Genre: 5
+  Publisher: 5
+  SubGenre: 8
+Total nodes: 59
+Relationship counts:
+  IN_GENRE: 26
+  IN_SUBGENRE: 26
+  PART_OF: 10
+  PUBLISHED_BY: 26
+  SAME_AUTHOR_AS: 23
+  WRITTEN_BY: 26
+Total rels: 137
+Vector index: [('book_embedding_idx', 'ONLINE')]
+Wiley books: ['B07', 'B09']
+Steinbeck books: ['B17', 'B18', 'B19', 'B20', 'B21', 'B22']
+GRAPH CHECK: PASSED

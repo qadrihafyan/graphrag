@@ -1,0 +1,18 @@
+# Secrets & environment
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+
+# Runtime caches & logs
+.cache/
+*.out
+webapp.out
+
+# Playwright debug artifacts (screenshot hasil uji tetap dipertahankan di screenshot/)
+.playwright-mcp/
+.github/modernize/

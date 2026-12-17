@@ -1,0 +1,146 @@
+HASIL PENGUJIAN GraphRAG Chat — Katalog Buku
+Tanggal: 17 Desember 2026
+Aplikasi: http://127.0.0.1:8000 (Neo4j lokal neo4j://localhost:7687, Groq openai/gpt-oss-20b)
+Viewport browser: 1696 x 720 (CSS px)
+
+============================================================
+1. UJI BACKEND
+============================================================
+[PASS] test_health.py
+  - Koneksi Neo4j lokal: PASSED (RETURN 1 AS healthy)
+  - Semua index ONLINE (termasuk book_embedding_idx VECTOR, population 100%)
+  - Log: log_test_health.txt
+
+[PASS] Pemeriksaan graph & data
+  - Total node: 59 (Book 26, Author 15, Genre 5, SubGenre 8, Publisher 5)
+  - Total relasi: 137 (IN_GENRE 26, IN_SUBGENRE 26, PART_OF 10, PUBLISHED_BY 26, SAME_AUTHOR_AS 23, WRITTEN_BY 26)
+  - book_embedding_idx: ONLINE
+  - Wiley -> B07, B09
+  - Steinbeck, John -> B17, B18, B19, B20, B21, B22
+  - Log: log_graph_check.txt
+
+[PASS] src/evaluate.py (retrieval Hit@k)
+  - Hit@1 vector: 6/7   | graph: 6/7
+  - Hit@3 vector: 7/7   | graph: 7/7
+  - Hit@5 vector: 7/7   | graph: 7/7
+  - Log: log_evaluate.txt
+  - Catatan generasi LLM saat evaluasi:
+      Q1-Q5, Q7: OK
+      Q6: REFUSED (padahal retrieval hit; false refusal dari LLM)
+      Q8: REFUSED (benar, pertanyaan di luar data)
+
+============================================================
+2. UJI UI / END-TO-END DI BROWSER (Playwright, Chrome terhubung)
+============================================================
+[PASS] Load awal / overview
+  - Status graf: 59 node • 137 relasi
+  - Subtitle: "Graf penuh database"
+  - 8 tombol saran pertanyaan tampil
+  - Error console pada halaman aktif: 0
+  - Screenshot: 01_overview.png
+
+[PASS] Klik node graf -> detail data sumber
+  - Klik node Book B01 "Hidden Connections, The"
+  - Panel detail menampilkan: Book ID B01, Penulis Capra, Fritjof, Genre science,
+    Subgenre physics, Penerbit HarperCollins, Tinggi 197
+  - Properti mentah Neo4j tampil; embedding tidak ikut ditampilkan
+  - Screenshot: 02_node_detail_book.png
+
+[PASS] Interaksi kontrol
+  - Tutup detail node: OK
+  - Tombol Toggle sembunyikan/tampilkan panel graf: OK
+  - Tombol "Percakapan Baru" mereset chat dan mengembalikan graf ke 59 node • 137 relasi: OK
+
+--- Uji 8 pertanyaan uji melalui UI (mode Vector + Graph EXPAND, top_k=3) ---
+
+[PASS] Q1 — "Buku apa saja karya John Steinbeck?"
+  - Status sitasi: OK | Sitasi: B17, B19, B22
+  - Sub-graf: 10 node • 24 relasi | Bukti retrieval: 3 baris
+  - Screenshot: 03_Q1_steinbeck.png
+
+[PASS] Q2 — "Buku Amartya Sen mana yang diterbitkan Springer?"
+  - Status sitasi: OK | Sitasi: B15 ("Rationality & Freedom")
+  - Sub-graf: 10 node • 15 relasi | Bukti retrieval: 3 baris
+  - Screenshot: 04_Q2_amartya_sen.png
+
+[PASS] Q3 — "Buku bergenre tech subgenre signal_processing apa saja dan siapa penerbitnya?"
+  - Status sitasi: OK | Sitasi: B08, B09
+  - Jawaban menyebut penerbit Pearson (B08) dan Wiley (B09)
+  - Sub-graf: 12 node • 12 relasi | Bukti retrieval: 3 baris
+  - Screenshot: 05_Q3_tech_signal_processing.png
+
+[PASS] Q4 — "Buku fiksi klasik apa saja yang diterbitkan Penguin?"
+  - Status sitasi: OK | Sitasi: B17, B18, B22
+  - Sub-graf: 10 node • 24 relasi | Bukti retrieval: 3 baris
+  - Screenshot: 06_Q4_fiksi_penguin.png
+
+[PASS] Q5 — "Selain Freakonomics, buku apa lagi yang ditulis penulis yang sama, dan siapa penerbitnya?"
+  - Status sitasi: OK | Sitasi: B05 (Superfreakonomics, HarperCollins)
+  - Sub-graf: 11 node • 13 relasi | Bukti retrieval: 3 baris
+  - Screenshot: 07_Q5_freakonomics.png
+
+[CATATAN] Q6 — "Selain The Tao of Physics, buku apa lagi yang ditulis oleh penulis yang sama dan siapa penerbitnya?"
+  - Status sitasi: REFUSED | Sitasi: Tidak ada
+  - Jawaban LLM: "Informasi tidak tersedia pada data." (false refusal; retrieval hit 7/7 pada Hit@3)
+  - Sub-graf: 16 node • 15 relasi | Bukti retrieval: 3 baris
+  - Screenshot: 08_Q6_tao_of_physics.png
+
+[PASS] Q7 — "Buku apa saja dari penerbit Wiley?"
+  - Status sitasi: OK | Sitasi: B07, B09
+  - Jawaban: Fundamentals of Wavelets (B09), Data Smart (B07)
+  - Sub-graf: 15 node • 14 relasi (Book 5, Author 3, Genre 2, SubGenre 3, Publisher 2)
+  - Bukti retrieval: 3 baris (B14, B09, B07)
+  - Screenshot: 09_Q7_wiley.png
+
+[PASS] Q8 — "Apa isi ringkasan novel The Moon is Down dan tahun terbitnya?"
+  - Status sitasi: REFUSED (benar, informasi tahun/isi ringkasan tidak ada di data)
+  - Sitasi: Tidak ada
+  - Sub-graf: 16 node • 23 relasi | Bukti retrieval: 3 baris
+  - Screenshot: 10_Q8_out_of_data.png
+
+[PASS] Detail node setelah query
+  - Klik node B19 "Moon is Down, The" pada sub-graf Q8
+  - Detail: Steinbeck, John / fiction / classic / Penguin / tinggi 196 / Skor Cosine 0.9320
+  - Properti mentah tampil tanpa embedding
+  - Screenshot: 11_node_detail_after_query.png
+
+[PASS] Panel ringkasan evaluasi
+  - Tombol "Lihat ringkasan evaluasi (results.json)" memanggil /api/evaluation
+  - JSON 19.558 karakter tampil (berisi Q1-Q8, runs vector_k1..k5 & graph_k1..k5)
+  - Screenshot: 12_eval_summary.png
+
+[PASS] Mode Vector-Only baseline + top_k=5
+  - "Percakapan Baru", mode Vector-Only, top_k=5, pertanyaan Q7 Wiley
+  - Status sitasi: OK | Sitasi: B07, B09
+  - Sub-graf: 20 node • 23 relasi | Bukti retrieval: 5 baris
+  - Screenshot: 13_vector_baseline_topk5.png
+
+[PASS] Reset akhir
+  - Kembali ke mode Vector + Graph (EXPAND), top_k=3, percakapan baru
+  - Graf overview: 59 node • 137 relasi
+
+============================================================
+3. DAFTAR FILE DI FOLDER screenshot/
+============================================================
+01_overview.png
+02_node_detail_book.png
+03_Q1_steinbeck.png
+04_Q2_amartya_sen.png
+05_Q3_tech_signal_processing.png
+06_Q4_fiksi_penguin.png
+07_Q5_freakonomics.png
+08_Q6_tao_of_physics.png
+09_Q7_wiley.png
+10_Q8_out_of_data.png
+11_node_detail_after_query.png
+12_eval_summary.png
+13_vector_baseline_topk5.png
+log_test_health.txt
+log_graph_check.txt
+log_evaluate.txt
+log_ui_tests.txt
+
+CATATAN PENTING:
+- Satu-satunya temuan yang belum sesuai ekspektasi adalah Q6 (LLM menolak menjawab karena
+  menganggap informasi tidak tersedia, padahal retrieval graph sudah menemukan kandidat).
+  Ini konsisten dengan hasil evaluasi sebelumnya; bukan kegagalan retrieval/UI.

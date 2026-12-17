@@ -1,0 +1,23 @@
+﻿Menjalankan: .\.venv\Scripts\python.exe -u src\evaluate.py
+Model embedding: intfloat/multilingual-e5-small (dim 384)
+Koneksi: Neo4j lokal neo4j://localhost:7687 + Groq openai/gpt-oss-20b
+
+Hasil retrieval (Hit@k, 7 pertanyaan berjawaban; Q8 di luar data):
+Hit@1 vector: 6/7
+Hit@1 graph: 6/7
+Hit@3 vector: 7/7
+Hit@3 graph: 7/7
+Hit@5 vector: 7/7
+Hit@5 graph: 7/7
+
+Status generasi:
+Q1 OK
+Q2 OK
+Q3 OK
+Q4 OK
+Q5 OK
+Q6 REFUSED  (catatan: retrieval hit, tetapi LLM menolak menjawab)
+Q7 OK
+Q8 REFUSED  (benar: informasi di luar data)
+
+Output tersimpan: results/results.json

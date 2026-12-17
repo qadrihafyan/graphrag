@@ -1,0 +1,14 @@
+﻿Neo4j connectivity test: PASSED
+Result: <Record healthy=1>
+
+Indexes:
+  author_nm: type=RANGE, state=ONLINE, population%=100.0
+  book_embedding_idx: type=VECTOR, state=ONLINE, population%=100.0
+  book_id: type=RANGE, state=ONLINE, population%=100.0
+  genre_nm: type=RANGE, state=ONLINE, population%=100.0
+  index_1b9dcc97: type=LOOKUP, state=ONLINE, population%=100.0
+  index_460996c0: type=LOOKUP, state=ONLINE, population%=100.0
+  pub_nm: type=RANGE, state=ONLINE, population%=100.0
+  sub_nm: type=RANGE, state=ONLINE, population%=100.0
+
+Neo4j driver closed

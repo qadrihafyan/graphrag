@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GraphRAG Chat — Katalog Buku (Neo4j + NeoVis)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- NeoVis.js Graph Visualization Library (copy lokal dengan patch ID relasi utk neo4j-driver baru) -->
+  <script src="/static/neovis.js?v=6"></script>
+  <style>
+    .chat-scroll::-webkit-scrollbar { width: 8px; }
+    .chat-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .chat-scroll::-webkit-scrollbar-track { background: transparent; }
+    #neovis-graph { width: 100%; height: 100%; min-height: 0; }
+    #neovis-graph canvas { outline: none; }
+    .typing-dot { animation: blink 1.2s infinite both; }
+    .typing-dot:nth-child(2) { animation-delay: .2s; }
+    .typing-dot:nth-child(3) { animation-delay: .4s; }
+    @keyframes blink { 0%, 80%, 100% { opacity: .2; } 40% { opacity: 1; } }
+    .msg-enter { animation: fadeUp .25s ease-out; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans">
+  <div class="h-screen flex flex-col overflow-hidden">
+    <!-- Header -->
+    <header class="bg-gradient-to-r from-indigo-950 via-indigo-900 to-slate-900 text-white px-5 py-3 flex items-center justify-between shrink-0 shadow-md z-10">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-500/30 border border-indigo-400/40 flex items-center justify-center text-xl">🕸️</div>
+        <div>
+          <h1 class="text-base md:text-lg font-bold leading-tight">GraphRAG Chat — Katalog Buku</h1>
+          <p class="text-[11px] text-indigo-200">Neo4j Vector Index (384-d) • Ekspansi Relasi Graph • Groq LLM • NeoVis.js</p>
+        </div>
+      </div>
+      <div class="hidden md:flex items-center gap-2 text-[11px] text-indigo-200">
+        <span class="bg-white/10 border border-white/15 rounded-full px-3 py-1">26 Buku • 59 Node • 137 Relasi</span>
+        <span class="bg-white/10 border border-white/15 rounded-full px-3 py-1">multilingual-e5-small</span>
+      </div>
+    </header>
+
+    <!-- Main two-column chat layout -->
+    <main class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-4 p-4 overflow-hidden">
+      <!-- LEFT: Chat -->
+      <section class="lg:col-span-5 min-h-0 flex flex-col bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-white">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <h2 class="text-sm font-bold text-slate-700">Asisten GraphRAG</h2>
+          </div>
+          <button onclick="resetChat()" class="text-[11px] text-slate-500 hover:text-indigo-700 border border-slate-200 hover:border-indigo-300 rounded-lg px-2.5 py-1 transition">Percakapan Baru</button>
+        </div>
+
+        <!-- Chat messages -->
+        <div id="chatMessages" class="chat-scroll flex-1 overflow-y-auto px-4 py-4 space-y-4 bg-slate-50/60">
+          <div class="flex gap-2.5 msg-enter">
+            <div class="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center text-sm shrink-0">AI</div>
+            <div class="bg-white border border-slate-200 rounded-2xl rounded-tl-sm px-4 py-3 text-sm leading-relaxed shadow-sm max-w-[92%]">
+              Halo! Tanyakan apa saja tentang katalog buku. Jawaban saya diambil dari vektor embedding + relasi graph Neo4j, dan graf di sebelah kanan hanya menampilkan node/relasi yang dipakai untuk menjawab pertanyaan Anda.
+              <div class="mt-2 text-xs text-slate-500">Klik node pada graf untuk melihat data sumber aslinya.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Composer -->
+        <div class="border-t border-slate-200 bg-white p-3 space-y-2">
+          <div class="flex flex-wrap gap-1.5" id="suggestionChips"></div>
+          <div class="flex items-end gap-2">
+            <textarea id="questionInput" rows="2" placeholder="Tulis pertanyaan… (Enter untuk kirim, Shift+Enter baris baru)"
+              class="flex-1 resize-none border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:outline-none"></textarea>
+            <button id="askBtn" onclick="runQuery()"
+              class="h-[52px] px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold shadow-sm transition flex items-center gap-1.5">
+              <span>Kirim</span>
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+            </button>
+          </div>
+          <div class="flex items-center gap-2 text-[11px] text-slate-500">
+            <label class="flex items-center gap-1">Mode
+              <select id="modeSelect" class="border border-slate-200 rounded-md px-2 py-1 bg-white text-slate-700">
+                <option value="graph" selected>Vector + Graph (EXPAND)</option>
+                <option value="vector">Vector-Only (Baseline)</option>
+              </select>
+            </label>
+            <label class="flex items-center gap-1">top_k
+              <select id="topKSelect" class="border border-slate-200 rounded-md px-2 py-1 bg-white text-slate-700">
+                <option value="3" selected>3</option>
+                <option value="5">5</option>
+              </select>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: Graph + evidence -->
+      <section class="lg:col-span-7 min-h-0 flex flex-col gap-4 overflow-y-auto pr-1">
+        <!-- Graph card -->
+        <div class="shrink-0 h-[56vh] min-h-[380px] flex flex-col bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="px-4 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+            <div class="min-w-0">
+              <h2 class="text-sm font-bold text-slate-700 flex items-center gap-1.5">🕸️ Sub-Graf Bukti <span class="text-[10px] font-normal text-slate-400">(NeoVis.js)</span></h2>
+              <p id="graphSubtitle" class="text-[11px] text-slate-500 truncate">Graf penuh database</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span id="neovisStatus" class="text-[11px] text-slate-500">Memuat graf…</span>
+              <button onclick="reloadOverview()" class="text-[11px] bg-slate-100 hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 px-2.5 py-1 rounded-md border border-slate-200">Graf Penuh</button>
+              <button onclick="toggleGraphPanel()" class="text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-600 px-2.5 py-1 rounded-md border border-slate-200">Toggle</button>
+            </div>
+          </div>
+
+          <div id="neo4jGraphPanel" class="relative flex-1 min-h-[260px] bg-[radial-gradient(circle_at_center,#f8fafc_0%,#eef2ff_100%)]">
+            <div id="neovis-graph" class="absolute inset-0"></div>
+            <div id="graphEmptyState" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center px-6 pointer-events-none">
+              <div class="text-3xl mb-2">🗂️</div>
+              <p class="text-sm font-semibold text-slate-600">Tidak ada kandidat graph untuk dijawab</p>
+              <p class="text-xs text-slate-500 mt-1">Pertanyaan mungkin di luar data katalog 26 buku.</p>
+            </div>
+            <!-- Legend -->
+            <div class="absolute left-3 bottom-3 bg-white/90 backdrop-blur border border-slate-200 rounded-xl px-3 py-2 text-[10px] text-slate-600 shadow-sm space-y-1 pointer-events-none">
+              <div class="font-semibold text-slate-500 uppercase tracking-wider mb-1">Legenda Node</div>
+              <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#6366f1"></span>Book</div>
+              <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#f59e0b"></span>Author</div>
+              <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#10b981"></span>Genre</div>
+              <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#06b6d4"></span>SubGenre</div>
+              <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#ec4899"></span>Publisher</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Node detail panel -->
+        <div id="nodeDetailPanel" class="hidden shrink-0 bg-white rounded-2xl shadow-sm border border-indigo-200 p-4 max-h-[26vh] overflow-y-auto">
+          <div class="flex items-start justify-between gap-3 mb-2">
+            <div>
+              <div id="nodeDetailLabel" class="text-[10px] font-bold uppercase tracking-wider text-indigo-500"></div>
+              <h3 id="nodeDetailTitle" class="text-base font-bold text-slate-800"></h3>
+            </div>
+            <button onclick="closeNodeDetail()" class="text-slate-400 hover:text-slate-700 text-lg leading-none px-1">✕</button>
+          </div>
+          <div id="nodeDetailMeta" class="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-3"></div>
+          <div id="nodeDetailRawWrap">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Data Sumber Asli (properti node Neo4j)</div>
+            <pre id="nodeDetailRaw" class="bg-slate-900 text-emerald-300 p-3 rounded-lg text-[11px] overflow-x-auto whitespace-pre-wrap"></pre>
+          </div>
+        </div>
+
+        <!-- Evidence card -->
+        <div class="shrink-0 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden max-h-[30vh] flex flex-col">
+          <div class="px-4 py-2.5 border-b border-slate-200 flex items-center justify-between shrink-0">
+            <h2 class="text-sm font-bold text-slate-700">📚 Bukti Retrieval & Sitasi</h2>
+            <div class="flex items-center gap-2">
+              <span id="citationBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">Status: -</span>
+              <span id="citationsList" class="text-[11px] font-mono bg-slate-100 px-2 py-1 rounded border text-slate-600">Sitasi: -</span>
+            </div>
+          </div>
+          <div id="evidenceEmpty" class="p-4 text-xs text-slate-500">Belum ada pertanyaan. Ajukan pertanyaan untuk melihat kandidat retrieval, skor cosine, dan ekspansi graph.</div>
+          <div id="evidenceBody" class="hidden flex-1 overflow-auto">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 sticky top-0">
+                <tr>
+                  <th class="p-2.5">ID</th>
+                  <th class="p-2.5">Judul</th>
+                  <th class="p-2.5">Penulis</th>
+                  <th class="p-2.5">Genre / Subgenre</th>
+                  <th class="p-2.5">Penerbit</th>
+                  <th class="p-2.5">Skor</th>
+                  <th class="p-2.5">Ekspansi SAME_AUTHOR_AS</th>
+                </tr>
+              </thead>
+              <tbody id="candidatesTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+          <div class="px-4 py-2 border-t border-slate-100 flex justify-end shrink-0">
+            <button onclick="toggleEval()" class="text-[11px] text-slate-500 hover:text-indigo-700 underline decoration-dotted">Lihat ringkasan evaluasi (results.json)</button>
+          </div>
+          <div id="evalSection" class="hidden p-4 border-t border-slate-100 bg-slate-50 max-h-48 overflow-auto">
+            <pre id="evalJsonBox" class="bg-slate-900 text-amber-200 p-3 rounded-lg text-[11px] overflow-x-auto"></pre>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Hidden prior loading refs (kept for compatibility) -->
+  <span id="loadingText" class="hidden"></span>
+
+  <script>
+    // ====== Chat + API logic ======
+    const SUGGESTIONS = [
+      "Buku apa saja karya John Steinbeck?",
+      "Buku Amartya Sen mana yang diterbitkan Springer?",
+      "Buku tech subgenre signal_processing apa saja dan siapa penerbitnya?",
+      "Buku fiksi klasik apa saja yang diterbitkan Penguin?",
+      "Selain Freakonomics, buku apa lagi dari penulis yang sama dan penerbitnya?",
+      "Selain The Tao of Physics, buku apa lagi dari penulis yang sama dan penerbitnya?",
+      "Buku apa saja dari penerbit Wiley?",
+      "Apa isi ringkasan The Moon is Down dan tahun terbitnya?"
+    ];
+
+    let currentCandidates = [];
+    let candidateById = {};
+    let isAsking = false;
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function renderSuggestions() {
+      const wrap = document.getElementById('suggestionChips');
+      const short = ['Steinbeck', 'Amartya Sen + Springer', 'signal_processing', 'Fiksi + Penguin', 'Freakonomics', 'Tao of Physics', 'Wiley', 'Out-of-Data'];
+      wrap.innerHTML = short.map((label, i) =>
+        `<button onclick="setQ(${i})" class="text-[11px] bg-slate-100 hover:bg-indigo-100 hover:text-indigo-800 text-slate-600 px-2.5 py-1 rounded-full border border-slate-200 transition">${esc(label)}</button>`
+      ).join('');
+    }
+
+    function setQ(i) {
+      const input = document.getElementById('questionInput');
+      input.value = SUGGESTIONS[i] || '';
+      input.focus();
+    }
+
+    function scrollChat() {
+      const el = document.getElementById('chatMessages');
+      el.scrollTop = el.scrollHeight;
+    }
+
+    function addUserMessage(text) {
+      const wrap = document.getElementById('chatMessages');
+      const div = document.createElement('div');
+      div.className = 'flex gap-2.5 justify-end msg-enter';
+      div.innerHTML = `
+        <div class="bg-indigo-600 text-white rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm leading-relaxed shadow-sm max-w-[88%] whitespace-pre-line">${esc(text)}</div>
+        <div class="w-8 h-8 rounded-full bg-slate-800 text-white flex items-center justify-center text-xs shrink-0">You</div>`;
+      wrap.appendChild(div);
+      scrollChat();
+    }
+
+    function addTypingIndicator() {
+      const wrap = document.getElementById('chatMessages');
+      const div = document.createElement('div');
+      div.id = 'typingIndicator';
+      div.className = 'flex gap-2.5 msg-enter';
+      div.innerHTML = `
+        <div class="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center text-sm shrink-0">AI</div>
+        <div class="bg-white border border-slate-200 rounded-2xl rounded-tl-sm px-4 py-3 text-sm shadow-sm flex items-center gap-1.5 text-slate-500">
+          <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 typing-dot"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 typing-dot"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 typing-dot"></span>
+          <span class="ml-1 text-xs">Mencari di vektor & graph Neo4j…</span>
+        </div>`;
+      wrap.appendChild(div);
+      scrollChat();
+      return div;
+    }
+
+    function addAssistantMessage(data) {
+      const wrap = document.getElementById('chatMessages');
+      const statusOk = data.citation_status === 'OK';
+      const cites = (data.citations || []);
+      const citeHtml = cites.length
+        ? cites.map(c => `<span class="inline-block bg-indigo-50 border border-indigo-200 text-indigo-700 rounded-md px-1.5 py-0.5 text-[11px] font-mono mr-1 mb-1">${esc(c)}</span>`).join('')
+        : `<span class="text-xs text-slate-500">Tidak ada sitasi buku.</span>`;
+
+      const div = document.createElement('div');
+      div.className = 'flex gap-2.5 msg-enter';
+      div.innerHTML = `
+        <div class="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center text-sm shrink-0">AI</div>
+        <div class="bg-white border border-slate-200 rounded-2xl rounded-tl-sm px-4 py-3 text-sm leading-relaxed shadow-sm max-w-[92%]">
+          <div class="whitespace-pre-line text-slate-800">${esc(data.answer || '(tanpa jawaban)')}</div>
+          <div class="mt-3 pt-2 border-t border-slate-100">
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 mb-1">Sitasi tervalidasi</div>
+            <div>${citeHtml}</div>
+            <div class="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
+              <span class="px-2 py-0.5 rounded-full font-semibold ${statusOk ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">Status sitasi: ${esc(data.citation_status || '-')}</span>
+              <span class="text-slate-500">${(data.candidates || []).length} kandidat • ${esc(data.mode)} • top_k=${esc(data.top_k)}</span>
+            </div>
+          </div>
+        </div>`;
+      wrap.appendChild(div);
+      scrollChat();
+    }
+
+    function addErrorMessage(msg) {
+      const wrap = document.getElementById('chatMessages');
+      const div = document.createElement('div');
+      div.className = 'flex gap-2.5 msg-enter';
+      div.innerHTML = `
+        <div class="w-8 h-8 rounded-full bg-rose-600 text-white flex items-center justify-center text-sm shrink-0">!</div>
+        <div class="bg-rose-50 border border-rose-200 rounded-2xl rounded-tl-sm px-4 py-3 text-sm text-rose-800 shadow-sm max-w-[92%]">${esc(msg)}</div>`;
+      wrap.appendChild(div);
+      scrollChat();
+    }
+
+    function renderEvidence(candidates) {
+      const tbody = document.getElementById('candidatesTableBody');
+      const empty = document.getElementById('evidenceEmpty');
+      const body = document.getElementById('evidenceBody');
+      if (!candidates || candidates.length === 0) {
+        body.classList.add('hidden');
+        empty.classList.remove('hidden');
+        empty.textContent = 'Tidak ada kandidat retrieval untuk pertanyaan ini (kemungkinan di luar data katalog).';
+        return;
+      }
+      empty.classList.add('hidden');
+      body.classList.remove('hidden');
+      tbody.innerHTML = candidates.map(c => {
+        const sameAuthor = (c.same_author_books || []).map(b => `[${esc(b.id)}] ${esc(b.title)}`).join(', ') || '-';
+        return `<tr class="hover:bg-indigo-50/40">
+          <td class="p-2.5 font-mono font-bold text-indigo-700">${esc(c.book_id || '-')}</td>
+          <td class="p-2.5 font-medium text-slate-800">${esc(c.title || '-')}</td>
+          <td class="p-2.5">${esc(c.author || '-')}</td>
+          <td class="p-2.5">${esc(c.genre || '-')} / <span class="text-slate-500">${esc(c.subgenre || '-')}</span></td>
+          <td class="p-2.5">${esc(c.publisher || '-')}</td>
+          <td class="p-2.5 font-mono">${c.score ? Number(c.score).toFixed(4) : '-'}</td>
+          <td class="p-2.5 text-[11px] text-slate-600">${sameAuthor}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    async function runQuery() {
+      const input = document.getElementById('questionInput');
+      const question = input.value.trim();
+      if (!question || isAsking) return;
+      const top_k = parseInt(document.getElementById('topKSelect').value);
+      const mode = document.getElementById('modeSelect').value;
+
+      isAsking = true;
+      const btn = document.getElementById('askBtn');
+      btn.disabled = true;
+      input.value = '';
+      addUserMessage(question);
+      const typing = addTypingIndicator();
+
+      try {
+        const res = await fetch('/api/ask', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question, top_k, mode })
+        });
+        const data = await res.json();
+        if (!res.ok || data.status !== 'success') throw new Error(data.message || 'Gagal memproses pertanyaan');
+
+        typing.remove();
+        addAssistantMessage(data);
+
+        currentCandidates = data.candidates || [];
+        candidateById = {};
+        currentCandidates.forEach(c => { candidateById[c.book_id] = c; });
+
+        document.getElementById('citationBadge').textContent = `Status: ${data.citation_status || '-'}`;
+        document.getElementById('citationBadge').className = `text-[11px] font-bold px-2.5 py-1 rounded-full ${data.citation_status === 'OK' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`;
+        document.getElementById('citationsList').textContent = `Sitasi: ${(data.citations || []).join(', ') || 'Tidak ada'}`;
+        renderEvidence(currentCandidates);
+        renderSubgraph(currentCandidates, question);
+      } catch (err) {
+        typing.remove();
+        addErrorMessage('Error: ' + (err.message || err));
+      } finally {
+        isAsking = false;
+        btn.disabled = false;
+        input.focus();
+      }
+    }
+
+    function resetChat() {
+      const wrap = document.getElementById('chatMessages');
+      wrap.innerHTML = '';
+      const intro = document.createElement('div');
+      intro.className = 'flex gap-2.5 msg-enter';
+      intro.innerHTML = `
+        <div class="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center text-sm shrink-0">AI</div>
+        <div class="bg-white border border-slate-200 rounded-2xl rounded-tl-sm px-4 py-3 text-sm leading-relaxed shadow-sm max-w-[92%]">
+          Percakapan baru dimulai. Tanyakan apa saja tentang katalog buku.
+          <div class="mt-2 text-xs text-slate-500">Graf di sebelah kanan akan menampilkan sub-graf bukti untuk jawaban Anda.</div>
+        </div>`;
+      wrap.appendChild(intro);
+      currentCandidates = [];
+      candidateById = {};
+      document.getElementById('evidenceBody').classList.add('hidden');
+      document.getElementById('evidenceEmpty').classList.remove('hidden');
+      document.getElementById('evidenceEmpty').textContent = 'Belum ada pertanyaan. Ajukan pertanyaan untuk melihat kandidat retrieval, skor cosine, dan ekspansi graph.';
+      document.getElementById('citationBadge').textContent = 'Status: -';
+      document.getElementById('citationBadge').className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600';
+      document.getElementById('citationsList').textContent = 'Sitasi: -';
+      closeNodeDetail();
+      reloadOverview();
+    }
+
+    document.getElementById('questionInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); runQuery(); }
+    });
+
+    // ====== NeoVis.js graph logic ======
+    let neoViz = null;
+    let clickAttachedTo = null;
+    let clickPollTimer = null;
+    let renderSeq = 0;
+
+    const NODE_COLORS = {
+      Book: { background: '#6366f1', border: '#4338ca', highlight: { background: '#818cf8', border: '#312e81' } },
+      Author: { background: '#f59e0b', border: '#b45309', highlight: { background: '#fbbf24', border: '#92400e' } },
+      Genre: { background: '#10b981', border: '#047857', highlight: { background: '#34d399', border: '#065f46' } },
+      SubGenre: { background: '#06b6d4', border: '#0e7490', highlight: { background: '#22d3ee', border: '#155e75' } },
+      Publisher: { background: '#ec4899', border: '#be185d', highlight: { background: '#f472b6', border: '#9d174d' } }
+    };
+
+    function nodeTitle(node) {
+      const labels = (node && (node.labels || node.raw?.labels)) || [];
+      const p = (node && (node.properties || node.raw?.properties)) || {};
+      const label = labels[0] || 'Node';
+      if (label === 'Book') {
+        return `${p.title || 'Book'} (${p.book_id || ''}) • Book`;
+      }
+      return `${p.name || label} • ${label}`;
+    }
+
+    function initNeo4jGraph(initialCypher) {
+      const statusEl = document.getElementById('neovisStatus');
+      if (typeof NeoVis === 'undefined' || !NeoVis.default) {
+        if (statusEl) statusEl.textContent = 'NeoVis gagal dimuat (static/neovis.js).';
+        return;
+      }
+      if (statusEl) statusEl.textContent = 'Menghubungkan ke Neo4j…';
+
+      const ADV = NeoVis.NEOVIS_ADVANCED_CONFIG || 'NEOVIS_ADVANCED_CONFIG';
+
+      const labelCfg = (labelKey, extra) => {
+        const base = { label: 'name', ...extra };
+        base[ADV] = {
+          function: { title: (node) => nodeTitle(node) },
+          static: { color: NODE_COLORS[labelKey] || '#94a3b8', font: { color: '#0f172a', size: 14, face: 'Arial' } }
+        };
+        return base;
+      };
+
+      const config = {
+        containerId: 'neovis-graph',
+        neo4j: {
+          serverUrl: {{ neo4j_browser_url | tojson }},
+          serverUser: {{ neo4j_user | tojson }},
+          serverPassword: {{ neo4j_password | tojson }}
+        },
+        visConfig: {
+          nodes: {
+            shape: 'dot',
+            borderWidth: 1.5,
+            borderWidthSelected: 3,
+            scaling: { min: 8, max: 22, label: { enabled: true, min: 10, max: 15 } },
+            font: { size: 14, color: '#0f172a', face: 'Arial', strokeWidth: 3, strokeColor: '#ffffff' },
+            shadow: { enabled: true, color: 'rgba(15,23,42,0.12)', size: 6, x: 0, y: 2 }
+          },
+          edges: {
+            color: { color: '#94a3b8', highlight: '#4f46e5', hover: '#4f46e5', opacity: 0.8 },
+            width: 1.2,
+            font: { size: 9, color: '#64748b', strokeWidth: 0, align: 'middle' },
+            smooth: { enabled: true, type: 'dynamic', roundness: 0.35 },
+            arrows: { to: { enabled: true, scaleFactor: 0.5 } }
+          },
+          layout: { improvedLayout: true, randomSeed: 42 },
+          physics: {
+            enabled: true,
+            stabilization: { enabled: true, iterations: 200, updateInterval: 25, fit: false },
+            barnesHut: { gravitationalConstant: -1300, centralGravity: 0.6, springLength: 90, springConstant: 0.1, damping: 0.35, avoidOverlap: 0.55 }
+          },
+          interaction: { hover: true, tooltipDelay: 120, navigationButtons: true, keyboard: false, multiselect: false }
+        },
+        labels: {
+          Book: labelCfg('Book', { label: 'title', value: 'height', group: 'bookGroup' }),
+          Author: labelCfg('Author', { label: 'name' }),
+          Genre: labelCfg('Genre', { label: 'name' }),
+          SubGenre: labelCfg('SubGenre', { label: 'name' }),
+          Publisher: labelCfg('Publisher', { label: 'name' })
+        },
+        relationships: {
+          WRITTEN_BY: { label: 'WRITTEN_BY', [ADV]: { static: { color: '#cbd5e1' } } },
+          IN_GENRE: { label: 'IN_GENRE', [ADV]: { static: { color: '#86efac' } } },
+          IN_SUBGENRE: { label: 'IN_SUBGENRE', [ADV]: { static: { color: '#67e8f9' } } },
+          PART_OF: { label: 'PART_OF', [ADV]: { static: { color: '#f9a8d4' } } },
+          PUBLISHED_BY: { label: 'PUBLISHED_BY', [ADV]: { static: { color: '#f9a8d4' } } },
+          SAME_AUTHOR_AS: { label: 'SAME_AUTHOR_AS', [ADV]: { static: { color: '#fcd34d', dashes: true } } }
+        },
+        initialCypher: initialCypher || 'MATCH (n)-[r]->(m) RETURN n, r, m LIMIT 300'
+      };
+      // NeoVis v2 group coloring via groups map is applied after render through the transform hook below
+      config.visConfig.groups = {
+        bookGroup: { color: NODE_COLORS.Book }
+      };
+
+      try {
+        if (neoViz) {
+          neoViz.clearNetwork();
+          neoViz = null;
+        }
+        neoViz = new NeoVis.default(config);
+        const mySeq = ++renderSeq;
+        neoViz.registerOnEvent('completed', () => {
+          if (mySeq !== renderSeq) return;
+          const statusEl2 = document.getElementById('neovisStatus');
+          try {
+            const net = neoViz.network;
+            const nodes = net.body.data.nodes.get();
+            const edges = net.body.data.edges.get();
+            if (statusEl2) statusEl2.textContent = `${nodes.length} node • ${edges.length} relasi`;
+            // NeoVis memakai ulang Network yang sama untuk render berikutnya; jalankan ulang physics utk layout baru.
+            net.setOptions({ physics: { enabled: true, stabilization: { enabled: true, iterations: 200, updateInterval: 25, fit: false } } });
+            net.stabilize();
+            let fitted = false;
+            const fitGraph = () => {
+              if (fitted || mySeq !== renderSeq) return;
+              fitted = true;
+              try {
+                const count = net.body.data.nodes.get().length;
+                const big = count > 28;
+                net.fit({ minZoomLevel: big ? 0.42 : 0.65, maxZoomLevel: big ? 0.78 : 1.05, animation: false });
+                const fittedScale = net.getScale();
+                net.moveTo({ scale: Math.max(big ? 0.42 : 0.65, fittedScale * 0.86), position: net.getViewPosition(), animation: false });
+              } catch (e) {}
+              try { net.setOptions({ physics: { enabled: false } }); } catch (e) {}
+            };
+            net.once('stabilizationIterationsDone', fitGraph);
+            net.once('stabilized', fitGraph);
+            setTimeout(fitGraph, 1500);
+          } catch (e) { if (statusEl2) statusEl2.textContent = 'Graf siap'; }
+        });
+        neoViz.render();
+        attachGraphClick();
+      } catch (err) {
+        console.error('NeoVis error:', err);
+        if (statusEl) statusEl.textContent = 'Error NeoVis: ' + err.message;
+      }
+    }
+
+    function attachGraphClick() {
+      if (clickPollTimer) clearInterval(clickPollTimer);
+      let tries = 0;
+      clickPollTimer = setInterval(() => {
+        tries++;
+        const net = neoViz && neoViz.network;
+        if (!net) {
+          if (tries > 80) clearInterval(clickPollTimer);
+          return;
+        }
+        if (clickAttachedTo === net) { clearInterval(clickPollTimer); return; }
+        clickAttachedTo = net;
+        clearInterval(clickPollTimer);
+        net.on('click', (params) => {
+          if (params.nodes && params.nodes.length > 0) {
+            const node = net.body.data.nodes.get(params.nodes[0]);
+            if (node) showNodeDetail(node);
+          } else {
+            closeNodeDetail();
+          }
+        });
+        net.on('afterDrawing', () => {
+          try {
+            const statusEl = document.getElementById('neovisStatus');
+            const nodes = net.body.data.nodes.get();
+            const edges = net.body.data.edges.get();
+            if (statusEl && nodes.length) statusEl.textContent = `${nodes.length} node • ${edges.length} relasi`;
+          } catch (e) {}
+        });
+      }, 150);
+    }
+
+    function showNodeDetail(node) {
+      const p = (node.raw && node.raw.properties) || {};
+      const labels = (node.raw && node.raw.labels) || [];
+      const label = labels[0] || 'Node';
+      const panel = document.getElementById('nodeDetailPanel');
+      panel.classList.remove('hidden');
+      panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+      document.getElementById('nodeDetailLabel').textContent = `${label} — data sumber Neo4j`;
+      let title = p.name || p.title || node.label || 'Node';
+      if (label === 'Book') title = `${p.book_id || ''} — ${p.title || ''}`;
+      document.getElementById('nodeDetailTitle').textContent = title;
+
+      const meta = document.getElementById('nodeDetailMeta');
+      meta.innerHTML = '';
+      const addMeta = (k, v) => {
+        meta.innerHTML += `<div class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">${esc(k)}</div>
+          <div class="text-xs text-slate-800 font-medium break-words">${esc(v)}</div></div>`;
+      };
+
+      if (label === 'Book') {
+        const cand = candidateById[p.book_id] || {};
+        let author = cand.author, genre = cand.genre, subgenre = cand.subgenre, publisher = cand.publisher;
+        if (!author && p.text_profile) {
+          const m = String(p.text_profile).match(/ditulis oleh (.+?)\. Genre: (.+?); subgenre: (.+?)\. Penerbit: (.+?)\./);
+          if (m) { [, author, genre, subgenre, publisher] = m; }
+        }
+        addMeta('Book ID', p.book_id || '-');
+        addMeta('Penulis', author || '-');
+        addMeta('Genre', genre || '-');
+        addMeta('Subgenre', subgenre || '-');
+        addMeta('Penerbit', publisher || '-');
+        addMeta('Tinggi (height)', p.height ?? '-');
+        if (cand.score) addMeta('Skor Cosine', Number(cand.score).toFixed(4));
+      } else if (label === 'Author') {
+        addMeta('Nama', p.name || '-');
+      } else if (label === 'Genre' || label === 'SubGenre' || label === 'Publisher') {
+        addMeta('Nama', p.name || '-');
+      } else {
+        Object.keys(p).slice(0, 6).forEach(k => addMeta(k, typeof p[k] === 'object' ? JSON.stringify(p[k]) : p[k]));
+      }
+
+      const clean = { ...p };
+      delete clean.embedding_book;
+      if (Array.isArray(clean.embedding)) delete clean.embedding;
+      document.getElementById('nodeDetailRaw').textContent = JSON.stringify(clean, null, 2);
+      const rawWrap = document.getElementById('nodeDetailRawWrap');
+      rawWrap.classList.remove('hidden');
+    }
+
+    function closeNodeDetail() {
+      document.getElementById('nodeDetailPanel').classList.add('hidden');
+    }
+
+    function safeIds(ids) {
+      return (ids || []).map(x => String(x).replace(/[^A-Za-z0-9_]/g, '')).filter(Boolean);
+    }
+
+    function buildSubgraphCypher(candidates) {
+      const ids = new Set();
+      (candidates || []).forEach(c => {
+        if (c.book_id) ids.add(c.book_id);
+        (c.same_author_books || []).forEach(b => { if (b && b.id) ids.add(b.id); });
+      });
+      const safe = safeIds(Array.from(ids));
+      if (safe.length === 0) return null;
+      const list = safe.map(id => `'${id}'`).join(', ');
+      return `MATCH (b:Book)-[r]-(n) WHERE b.book_id IN [${list}] RETURN b, r, n`;
+    }
+
+    function renderSubgraph(candidates, question) {
+      const emptyState = document.getElementById('graphEmptyState');
+      const subtitle = document.getElementById('graphSubtitle');
+      const cypher = buildSubgraphCypher(candidates);
+      if (!cypher) {
+        emptyState.classList.remove('hidden');
+        subtitle.textContent = 'Tidak ada node yang relevan untuk pertanyaan ini';
+        document.getElementById('neovisStatus').textContent = '0 node • 0 relasi';
+        document.getElementById('neovis-graph').style.opacity = '0.25';
+        return;
+      }
+      emptyState.classList.add('hidden');
+      document.getElementById('neovis-graph').style.opacity = '1';
+      const shortQ = question && question.length > 64 ? question.slice(0, 64) + '…' : question;
+      subtitle.textContent = `Sub-graf bukti untuk: “${shortQ}” (${new Set(candidates.map(c => c.book_id)).size} buku kandidat + relasinya)`;
+      closeNodeDetail();
+
+      if (!neoViz) {
+        initNeo4jGraph(cypher);
+        return;
+      }
+      document.getElementById('neovisStatus').textContent = 'Memuat sub-graf…';
+      try {
+        neoViz.renderWithCypher(cypher);
+        attachGraphClick();
+      } catch (err) {
+        console.error('renderWithCypher error:', err);
+        initNeo4jGraph(cypher);
+      }
+    }
+
+    function reloadOverview() {
+      document.getElementById('graphEmptyState').classList.add('hidden');
+      document.getElementById('neovis-graph').style.opacity = '1';
+      document.getElementById('graphSubtitle').textContent = 'Graf penuh database';
+      closeNodeDetail();
+      if (!neoViz) {
+        initNeo4jGraph('MATCH (n)-[r]->(m) RETURN n, r, m LIMIT 300');
+        return;
+      }
+      document.getElementById('neovisStatus').textContent = 'Memuat graf penuh…';
+      try {
+        neoViz.renderWithCypher('MATCH (n)-[r]->(m) RETURN n, r, m LIMIT 300');
+        attachGraphClick();
+      } catch (e) {
+        initNeo4jGraph('MATCH (n)-[r]->(m) RETURN n, r, m LIMIT 300');
+      }
+    }
+
+    function toggleGraphPanel() {
+      const panel = document.getElementById('neo4jGraphPanel');
+      panel.classList.toggle('hidden');
+      if (!panel.classList.contains('hidden') && neoViz) {
+        try { neoViz.network && neoViz.network.fit(); } catch (e) {}
+      }
+    }
+
+    async function toggleEval() {
+      const sec = document.getElementById('evalSection');
+      sec.classList.toggle('hidden');
+      if (!sec.classList.contains('hidden')) {
+        try {
+          const res = await fetch('/api/evaluation');
+          const data = await res.json();
+          document.getElementById('evalJsonBox').textContent = JSON.stringify(data, null, 2);
+        } catch (e) {
+          document.getElementById('evalJsonBox').textContent = 'Gagal memuat evaluasi: ' + e.message;
+        }
+      }
+    }
+
+    // Init
+    document.addEventListener('DOMContentLoaded', function() {
+      renderSuggestions();
+      initNeo4jGraph('MATCH (n)-[r]->(m) RETURN n, r, m LIMIT 300');
+    });
+  </script>
+</body>
+</html>

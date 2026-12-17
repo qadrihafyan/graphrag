@@ -1,0 +1,870 @@
+[
+  {
+    "id": "Q1",
+    "question": "Buku apa saja karya John Steinbeck?",
+    "expected": [
+      "B17",
+      "B18",
+      "B19",
+      "B20",
+      "B21",
+      "B22"
+    ],
+    "runs": {
+      "vector_k1": {
+        "retrieved": [
+          "B22"
+        ],
+        "scores": [
+          0.9420279860496521
+        ],
+        "hit": true,
+        "recall": 0.16666666666666666,
+        "sec": 11.383
+      },
+      "graph_k1": {
+        "retrieved": [
+          "B22"
+        ],
+        "scores": [
+          0.9420279860496521
+        ],
+        "hit": true,
+        "recall": 0.16666666666666666,
+        "sec": 0.084
+      },
+      "vector_k3": {
+        "retrieved": [
+          "B22",
+          "B17",
+          "B19"
+        ],
+        "scores": [
+          0.9420279860496521,
+          0.9385808706283569,
+          0.9370071291923523
+        ],
+        "hit": true,
+        "recall": 0.5,
+        "sec": 0.053
+      },
+      "graph_k3": {
+        "retrieved": [
+          "B22",
+          "B17",
+          "B19"
+        ],
+        "scores": [
+          0.9420279860496521,
+          0.9385808706283569,
+          0.9370071291923523
+        ],
+        "hit": true,
+        "recall": 0.5,
+        "sec": 0.069
+      },
+      "vector_k5": {
+        "retrieved": [
+          "B22",
+          "B17",
+          "B19",
+          "B18",
+          "B20"
+        ],
+        "scores": [
+          0.9420279860496521,
+          0.9385808706283569,
+          0.9370071291923523,
+          0.9369034767150879,
+          0.9350146651268005
+        ],
+        "hit": true,
+        "recall": 0.8333333333333334,
+        "sec": 0.067
+      },
+      "graph_k5": {
+        "retrieved": [
+          "B22",
+          "B17",
+          "B19",
+          "B18",
+          "B20"
+        ],
+        "scores": [
+          0.9420279860496521,
+          0.9385808706283569,
+          0.9370071291923523,
+          0.9369034767150879,
+          0.9350146651268005
+        ],
+        "hit": true,
+        "recall": 0.8333333333333334,
+        "sec": 0.067
+      }
+    },
+    "generation": {
+      "answer": "Buku karya John Steinbeck yang tercantum dalam data ini adalah:\n\n- Winter of Our Discontent, The [B22]  \n- Burning Bright [B17]  \n- Moon is Down, The [B19]",
+      "status": "OK",
+      "cited": [
+        "B17",
+        "B19",
+        "B22"
+      ],
+      "invalid": []
+    }
+  },
+  {
+    "id": "Q2",
+    "question": "Buku Amartya Sen mana yang diterbitkan Springer?",
+    "expected": [
+      "B15"
+    ],
+    "runs": {
+      "vector_k1": {
+        "retrieved": [
+          "B15"
+        ],
+        "scores": [
+          0.9372820854187012
+        ],
+        "hit": true,
+        "recall": 1.0,
+        "sec": 0.102
+      },
+      "graph_k1": {
+        "retrieved": [
+          "B15"
+        ],
+        "scores": [
+          0.9372820854187012
+        ],
+        "hit": true,
+        "recall": 1.0,
+        "sec": 0.071
+      },
+      "vector_k3": {
+        "retrieved": [
+          "B15",
+          "B14",
+          "B13"
+        ],
+        "scores": [
+          0.9372820854187012,
+          0.930106520652771,
+          0.9273496270179749
+        ],
+        "hit": true,
+        "recall": 1.0,
+        "sec": 0.069
+      },
+      "graph_k3": {
+        "retrieved": [
+          "B15",
+          "B14",
+          "B13"
+        ],
+        "scores": [
+          0.9372820854187012,
+          0.930106520652771,
+          0.9273496270179749
+        ],
+        "hit": true,
+        "recall": 1.0,
+        "sec": 0.068
+      },
+      "vector_k5": {
+        "retrieved": [
+          "B15",
+          "B14",
+          "B13",
+          "B25",
+          "B09"
+        ],
+        "scores": [
+          0.9372820854187012,
+          0.930106520652771,
+          0.9273496270179749,
+          0.9055881500244141,
+          0.9055618643760681
+        ],
+        "hit": true,
+        "recall": 1.0,
+        "sec": 0.081
+      },
+      "graph_k5": {
+        "retrieved": [
+          "B15",
+          "B14",
+          "B13",
+          "B25",
+          "B09"
+        ],
+        "scores": [
+          0.9372820854187012,
+          0.930106520652771,
+          0.9273496270179749,
+          0.9055881500244141,
+          0.9055618643760681
+        ],
+        "hit": true,
+        "recall": 1.0,
+        "sec": 0.26
+      }
+    },
+    "generation": {
+      "answer": "Buku Amartya\u202fSen yang diterbitkan oleh Springer adalah **\u201cRationality & Freedom\u201d** [B15].",
+      "status": "OK",
+      "cited": [
+        "B15"
+      ],
+      "invalid": []
+    }
+  },
+  {
+    "id": "Q3",
+    "question": "Buku bergenre tech subgenre signal_processing apa saja dan siapa penerbitnya?",
+    "expected": [
+      "B08",
+      "B09"
+    ],
+    "runs": {
+      "vector_k1": {
+        "retrieved": [
+          "B08"
+        ],
+        "scores": [
+          0.9402813911437988
+        ],
+        "hit": true,
+        "recall": 0.5,
+        "sec": 0.078
+      },
+      "graph_k1": {
+        "retrieved": [
+          "B08"
+        ],
+        "scores": [
+          0.9402813911437988
+        ],
+        "hit": true,
+        "recall": 0.5,
+        "sec": 0.078
+      },
+      "vector_k3": {
+        "retrieved": [
+          "B08",
+          "B16",
+          "B09"
+        ],
+        "scores": [
+          0.9402813911437988,
+          0.9363524913787842,
+          0.9356324076652527
+        ],
+        "hit": true,
+        "recall": 1.0,
+        "sec": 0.077
+      },
+      "graph_k3": {
+        "retrieved": [
+          "B08",
+          "B16",
+          "B09"
+        ],
+        "scores": [
+          0.9402813911437988,
+          0.9363524913787842,
+          0.9356324076652527
+        ],
+        "hit": true,
+        "recall": 1.0,
+        "sec": 0.075
+      },
+      "vector_k5": {
+        "retrieved": [
+          "B08",
+          "B16",
+          "B09",
+          "B04",
+          "B02"
+        ],
+        "scores": [
+          0.9402813911437988,
+          0.9363524913787842,
+          0.9356324076652527,
+          0.9214211702346802,
+          0.9198693037033081
+        ],
+        "hit": true,
+        "recall": 1.0,
+        "sec": 0.064
+      },
+      "graph_k5": {
+        "retrieved": [
+          "B08",
+          "B16",
+          "B09",
+          "B04",
+          "B02"
+        ],
+        "scores": [
+          0.9402813911437988,
+          0.9363524913787842,
+          0.9356324076652527,
+          0.9214211702346802,
+          0.9198693037033081
+        ],
+        "hit": true,
+        "recall": 1.0,
+        "sec": 0.097
+      }
+    },
+    "generation": {
+      "answer": "Buku bergenre **tech** subgenre **signal_processing**:\n\n- **Computer Vision, A Modern Approach** \u2013 penerbit **Pearson** [B08]  \n- **Fundamentals of Wavelets** \u2013 penerbit **Wiley** [B09]",
+      "status": "OK",
+      "cited": [
+        "B08",
+        "B09"
+      ],
+      "invalid": []
+    }
+  },
+  {
+    "id": "Q4",
+    "question": "Buku fiksi klasik apa saja yang diterbitkan Penguin?",
+    "expected": [
+      "B17",
+      "B18",
+      "B19",
+      "B22"
+    ],
+    "runs": {
+      "vector_k1": {
+        "retrieved": [
+          "B17"
+        ],
+        "scores": [
+          0.9206034541130066
+        ],
+        "hit": true,
+        "recall": 0.25,
+        "sec": 0.072
+      },
+      "graph_k1": {
+        "retrieved": [
+          "B17"
+        ],
+        "scores": [
+          0.9206034541130066
+        ],
+        "hit": true,
+        "recall": 0.25,
+        "sec": 0.099
+      },
+      "vector_k3": {
+        "retrieved": [
+          "B17",
+          "B18",
+          "B22"
+        ],
+        "scores": [
+          0.9206034541130066,
+          0.9176624417304993,
+          0.9169414043426514
+        ],
+        "hit": true,
+        "recall": 0.75,
+        "sec": 0.133
+      },
+      "graph_k3": {
+        "retrieved": [
+          "B17",
+          "B18",
+          "B22"
+        ],
+        "scores": [
+          0.9206034541130066,
+          0.9176624417304993,
+          0.9169414043426514
+        ],
+        "hit": true,
+        "recall": 0.75,
+        "sec": 0.094
+      },
+      "vector_k5": {
+        "retrieved": [
+          "B17",
+          "B18",
+          "B22",
+          "B19",
+          "B13"
+        ],
+        "scores": [
+          0.9206034541130066,
+          0.9176624417304993,
+          0.9169414043426514,
+          0.9168753623962402,
+          0.9136496782302856
+        ],
+        "hit": true,
+        "recall": 1.0,
+        "sec": 0.068
+      },
+      "graph_k5": {
+        "retrieved": [
+          "B17",
+          "B18",
+          "B22",
+          "B19",
+          "B13"
+        ],
+        "scores": [
+          0.9206034541130066,
+          0.9176624417304993,
+          0.9169414043426514,
+          0.9168753623962402,
+          0.9136496782302856
+        ],
+        "hit": true,
+        "recall": 1.0,
+        "sec": 0.074
+      }
+    },
+    "generation": {
+      "answer": "Buku fiksi klasik yang diterbitkan oleh Penguin adalah:\n\n- Burning Bright\u202f[B17]  \n- Journal of a Novel\u202f[B18]  \n- Winter of Our Discontent, The\u202f[B22]",
+      "status": "OK",
+      "cited": [
+        "B17",
+        "B18",
+        "B22"
+      ],
+      "invalid": []
+    }
+  },
+  {
+    "id": "Q5",
+    "question": "Selain Freakonomics, buku apa lagi yang ditulis penulis yang sama, dan siapa penerbitnya?",
+    "expected": [
+      "B04",
+      "B05"
+    ],
+    "runs": {
+      "vector_k1": {
+        "retrieved": [
+          "B04"
+        ],
+        "scores": [
+          0.9377821087837219
+        ],
+        "hit": true,
+        "recall": 0.5,
+        "sec": 0.108
+      },
+      "graph_k1": {
+        "retrieved": [
+          "B04"
+        ],
+        "scores": [
+          0.9377821087837219
+        ],
+        "hit": true,
+        "recall": 0.5,
+        "sec": 0.073
+      },
+      "vector_k3": {
+        "retrieved": [
+          "B04",
+          "B05",
+          "B10"
+        ],
+        "scores": [
+          0.9377821087837219,
+          0.9292269945144653,
+          0.9084569811820984
+        ],
+        "hit": true,
+        "recall": 1.0,
+        "sec": 0.061
+      },
+      "graph_k3": {
+        "retrieved": [
+          "B04",
+          "B05",
+          "B10"
+        ],
+        "scores": [
+          0.9377821087837219,
+          0.9292269945144653,
+          0.9084569811820984
+        ],
+        "hit": true,
+        "recall": 1.0,
+        "sec": 0.066
+      },
+      "vector_k5": {
+        "retrieved": [
+          "B04",
+          "B05",
+          "B10",
+          "B19",
+          "B15"
+        ],
+        "scores": [
+          0.9377821087837219,
+          0.9292269945144653,
+          0.9084569811820984,
+          0.9064366817474365,
+          0.9051029682159424
+        ],
+        "hit": true,
+        "recall": 1.0,
+        "sec": 0.063
+      },
+      "graph_k5": {
+        "retrieved": [
+          "B04",
+          "B05",
+          "B10",
+          "B19",
+          "B15"
+        ],
+        "scores": [
+          0.9377821087837219,
+          0.9292269945144653,
+          0.9084569811820984,
+          0.9064366817474365,
+          0.9051029682159424
+        ],
+        "hit": true,
+        "recall": 1.0,
+        "sec": 0.069
+      }
+    },
+    "generation": {
+      "answer": "Buku lain yang ditulis oleh penulis Freakonomics (Stephen\u202fDubner) adalah **Superfreakonomics**, yang diterbitkan oleh **HarperCollins**. [B05]",
+      "status": "OK",
+      "cited": [
+        "B05"
+      ],
+      "invalid": []
+    }
+  },
+  {
+    "id": "Q6",
+    "question": "Selain The Tao of Physics, buku apa lagi yang ditulis oleh penulis yang sama dan siapa penerbitnya?",
+    "expected": [
+      "B01",
+      "B02"
+    ],
+    "runs": {
+      "vector_k1": {
+        "retrieved": [
+          "B02"
+        ],
+        "scores": [
+          0.9441301822662354
+        ],
+        "hit": true,
+        "recall": 0.5,
+        "sec": 0.085
+      },
+      "graph_k1": {
+        "retrieved": [
+          "B02"
+        ],
+        "scores": [
+          0.9441301822662354
+        ],
+        "hit": true,
+        "recall": 0.5,
+        "sec": 0.075
+      },
+      "vector_k3": {
+        "retrieved": [
+          "B02",
+          "B16",
+          "B13"
+        ],
+        "scores": [
+          0.9441301822662354,
+          0.9199436902999878,
+          0.916603147983551
+        ],
+        "hit": true,
+        "recall": 0.5,
+        "sec": 0.064
+      },
+      "graph_k3": {
+        "retrieved": [
+          "B02",
+          "B16",
+          "B13"
+        ],
+        "scores": [
+          0.9441301822662354,
+          0.9199436902999878,
+          0.916603147983551
+        ],
+        "hit": true,
+        "recall": 0.5,
+        "sec": 0.067
+      },
+      "vector_k5": {
+        "retrieved": [
+          "B02",
+          "B16",
+          "B13",
+          "B14",
+          "B09"
+        ],
+        "scores": [
+          0.9441301822662354,
+          0.9199436902999878,
+          0.916603147983551,
+          0.9147700071334839,
+          0.913476824760437
+        ],
+        "hit": true,
+        "recall": 0.5,
+        "sec": 0.073
+      },
+      "graph_k5": {
+        "retrieved": [
+          "B02",
+          "B16",
+          "B13",
+          "B14",
+          "B09"
+        ],
+        "scores": [
+          0.9441301822662354,
+          0.9199436902999878,
+          0.916603147983551,
+          0.9147700071334839,
+          0.913476824760437
+        ],
+        "hit": true,
+        "recall": 0.5,
+        "sec": 0.066
+      }
+    },
+    "generation": {
+      "answer": "Informasi tidak tersedia pada data.",
+      "status": "REFUSED",
+      "cited": [],
+      "invalid": []
+    }
+  },
+  {
+    "id": "Q7",
+    "question": "Buku apa saja dari penerbit Wiley?",
+    "expected": [
+      "B07",
+      "B09"
+    ],
+    "runs": {
+      "vector_k1": {
+        "retrieved": [
+          "B14"
+        ],
+        "scores": [
+          0.917706310749054
+        ],
+        "hit": false,
+        "recall": 0.0,
+        "sec": 0.093
+      },
+      "graph_k1": {
+        "retrieved": [
+          "B14"
+        ],
+        "scores": [
+          0.917706310749054
+        ],
+        "hit": false,
+        "recall": 0.0,
+        "sec": 0.049
+      },
+      "vector_k3": {
+        "retrieved": [
+          "B14",
+          "B09",
+          "B07"
+        ],
+        "scores": [
+          0.917706310749054,
+          0.9167998433113098,
+          0.9082729816436768
+        ],
+        "hit": true,
+        "recall": 1.0,
+        "sec": 0.051
+      },
+      "graph_k3": {
+        "retrieved": [
+          "B14",
+          "B09",
+          "B07"
+        ],
+        "scores": [
+          0.917706310749054,
+          0.9167998433113098,
+          0.9082729816436768
+        ],
+        "hit": true,
+        "recall": 1.0,
+        "sec": 0.059
+      },
+      "vector_k5": {
+        "retrieved": [
+          "B14",
+          "B09",
+          "B07",
+          "B03",
+          "B13"
+        ],
+        "scores": [
+          0.917706310749054,
+          0.9167998433113098,
+          0.9082729816436768,
+          0.9066076278686523,
+          0.9058358669281006
+        ],
+        "hit": true,
+        "recall": 1.0,
+        "sec": 0.052
+      },
+      "graph_k5": {
+        "retrieved": [
+          "B14",
+          "B09",
+          "B07",
+          "B03",
+          "B13"
+        ],
+        "scores": [
+          0.917706310749054,
+          0.9167998433113098,
+          0.9082729816436768,
+          0.9066076278686523,
+          0.9058358669281006
+        ],
+        "hit": true,
+        "recall": 1.0,
+        "sec": 0.069
+      }
+    },
+    "generation": {
+      "answer": "Buku yang diterbitkan oleh Wiley adalah:\n\n- \u201cFundamentals of Wavelets\u201d (B09)\u3010B09\u3011  \n- \u201cData Smart\u201d (B07)\u3010B07\u3011",
+      "status": "OK",
+      "cited": [
+        "B07",
+        "B09"
+      ],
+      "invalid": []
+    }
+  },
+  {
+    "id": "Q8",
+    "question": "Apa isi ringkasan novel The Moon is Down dan tahun terbitnya?",
+    "expected": [],
+    "runs": {
+      "vector_k1": {
+        "retrieved": [
+          "B19"
+        ],
+        "scores": [
+          0.9320127964019775
+        ],
+        "hit": null,
+        "recall": null,
+        "sec": 0.082
+      },
+      "graph_k1": {
+        "retrieved": [
+          "B19"
+        ],
+        "scores": [
+          0.9320127964019775
+        ],
+        "hit": null,
+        "recall": null,
+        "sec": 0.064
+      },
+      "vector_k3": {
+        "retrieved": [
+          "B19",
+          "B22",
+          "B25"
+        ],
+        "scores": [
+          0.9320127964019775,
+          0.9046391844749451,
+          0.9015235900878906
+        ],
+        "hit": null,
+        "recall": null,
+        "sec": 0.059
+      },
+      "graph_k3": {
+        "retrieved": [
+          "B19",
+          "B22",
+          "B25"
+        ],
+        "scores": [
+          0.9320127964019775,
+          0.9046391844749451,
+          0.9015235900878906
+        ],
+        "hit": null,
+        "recall": null,
+        "sec": 0.064
+      },
+      "vector_k5": {
+        "retrieved": [
+          "B19",
+          "B22",
+          "B25",
+          "B13",
+          "B01"
+        ],
+        "scores": [
+          0.9320127964019775,
+          0.9046391844749451,
+          0.9015235900878906,
+          0.8973816633224487,
+          0.8966324329376221
+        ],
+        "hit": null,
+        "recall": null,
+        "sec": 0.065
+      },
+      "graph_k5": {
+        "retrieved": [
+          "B19",
+          "B22",
+          "B25",
+          "B13",
+          "B01"
+        ],
+        "scores": [
+          0.9320127964019775,
+          0.9046391844749451,
+          0.9015235900878906,
+          0.8973816633224487,
+          0.8966324329376221
+        ],
+        "hit": null,
+        "recall": null,
+        "sec": 0.067
+      }
+    },
+    "generation": {
+      "answer": "Informasi tidak tersedia pada data.",
+      "status": "REFUSED",
+      "cited": [],
+      "invalid": []
+    }
+  }
+]

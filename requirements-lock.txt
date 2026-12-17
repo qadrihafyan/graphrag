@@ -1,0 +1,11 @@
+# Versi target (kunci ulang dengan `pip freeze` di mesin Anda setelah instalasi berhasil)
+neo4j>=5.20,<6
+neo4j-graphrag>=1.0
+sentence-transformers>=3.0
+groq>=0.9
+pandas>=2.0
+python-dotenv>=1.0
+streamlit>=1.35
+fastapi>=0.110
+uvicorn>=0.29
+jinja2>=3.1
